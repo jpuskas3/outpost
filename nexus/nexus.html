@@ -1,0 +1,1390 @@
+<!DOCTYPE html>
+<html lang="en" data-nexus-version="1.0.0">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Nexus — Local-first serverless project management and integration hub" />
+  <title>Nexus Workstation</title>
+
+  <!-- Preload critical fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="nexus.css" />
+
+  <!-- Inline critical styles to prevent FOUC -->
+  <style>
+    body { visibility: hidden; }
+    body.nexus-ready { visibility: visible; }
+  </style>
+</head>
+<body>
+
+<!-- =====================================================================
+     APP SHELL
+     ===================================================================== -->
+<div class="nexus-shell" id="nexus-shell">
+
+  <!-- ===== HEADER ===================================================== -->
+  <header class="nexus-header" role="banner">
+
+    <!-- Logo -->
+    <div class="nexus-logo" title="Nexus Workstation v1.0">
+      <div class="nexus-logo-mark" aria-hidden="true">N</div>
+      <span>Nexus</span>
+    </div>
+
+    <!-- Main navigation -->
+    <nav class="nexus-nav" role="navigation" aria-label="Module navigation">
+      <button class="nexus-nav-btn active" data-panel="dashboard" aria-current="page">
+        <span class="nexus-nav-icon">⬛</span> Dashboard
+      </button>
+      <button class="nexus-nav-btn" data-panel="projects">
+        <span class="nexus-nav-icon">📋</span> Projects
+        <span class="nav-badge" id="badge-projects">0</span>
+      </button>
+      <button class="nexus-nav-btn" data-panel="library">
+        <span class="nexus-nav-icon">📚</span> Library
+      </button>
+      <button class="nexus-nav-btn" data-panel="labs">
+        <span class="nexus-nav-icon">🧪</span> Labs
+      </button>
+      <button class="nexus-nav-btn" data-panel="networks">
+        <span class="nexus-nav-icon">🌐</span> Networks
+      </button>
+      <button class="nexus-nav-btn" data-panel="media">
+        <span class="nexus-nav-icon">🎬</span> Media
+      </button>
+      <button class="nexus-nav-btn" data-panel="maps">
+        <span class="nexus-nav-icon">🗺</span> Maps
+      </button>
+      <button class="nexus-nav-btn" data-panel="integrations">
+        <span class="nexus-nav-icon">🔗</span> Integrations
+      </button>
+      <button class="nexus-nav-btn" data-panel="governance">
+        <span class="nexus-nav-icon">🔒</span> Governance
+      </button>
+    </nav>
+
+    <!-- Header trail -->
+    <div class="nexus-header-trail">
+      <!-- Connectivity status -->
+      <div class="flex items-center gap-8" title="System status">
+        <div class="status-dot online" id="status-connectivity" title="Online"></div>
+        <span class="text-xs text-muted" id="status-label">Online</span>
+      </div>
+
+      <!-- Sync indicator -->
+      <div class="flex items-center gap-8" title="Sync status" id="sync-indicator" style="display:none!important">
+        <div class="status-dot syncing"></div>
+        <span class="text-xs text-muted">Syncing</span>
+      </div>
+
+      <!-- AI status -->
+      <div class="badge badge-shale" id="ai-status" title="AI integration status">
+        AI: <span id="ai-status-label">Idle</span>
+      </div>
+
+      <!-- Settings -->
+      <button class="btn btn-ghost btn-sm btn-icon" title="Settings" data-panel="settings" id="settings-btn">
+        ⚙
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== LEFT SIDEBAR =============================================== -->
+  <aside class="nexus-sidebar" role="complementary" aria-label="Project navigation">
+
+    <!-- Quick actions -->
+    <div class="sidebar-section-title">Quick Actions</div>
+    <button class="sidebar-item" id="btn-new-project">
+      <span class="sidebar-item-icon">＋</span>
+      New Project
+    </button>
+    <button class="sidebar-item" id="btn-new-task">
+      <span class="sidebar-item-icon">✓</span>
+      New Task
+    </button>
+    <button class="sidebar-item" id="btn-run-lab">
+      <span class="sidebar-item-icon">▶</span>
+      Run Lab
+    </button>
+    <button class="sidebar-item" id="btn-sync-all">
+      <span class="sidebar-item-icon">↻</span>
+      Sync All
+    </button>
+
+    <div class="divider" style="margin: 8px 16px;"></div>
+
+    <!-- Project tree -->
+    <div class="sidebar-section-title">Projects</div>
+    <div id="project-tree" style="flex:1; overflow-y:auto; overflow-x:hidden;">
+      <!-- Populated by JS -->
+      <div class="empty-state" style="padding:24px 16px;">
+        <div class="empty-state-icon">📋</div>
+        <div class="empty-state-body" style="font-size:var(--font-xs);">No projects yet.<br/>Create one to begin.</div>
+      </div>
+    </div>
+
+    <div class="divider" style="margin: 8px 16px;"></div>
+
+    <!-- System info -->
+    <div style="padding: 12px 16px;">
+      <div class="text-xs text-muted" style="margin-bottom:4px;">Local Ecosystem</div>
+      <div class="flex items-center gap-8 text-xs">
+        <span class="status-dot online" style="width:6px;height:6px;"></span>
+        <span class="text-muted" id="local-store-count">0 records</span>
+      </div>
+      <div class="flex items-center gap-8 text-xs mt-4">
+        <span class="badge badge-cyan" style="font-size:10px;" id="governance-badge">Policy: Active</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ===== MAIN CONTENT =============================================== -->
+  <main class="nexus-main" role="main" id="nexus-main">
+
+    <!-- Offline banner -->
+    <div class="offline-banner" id="offline-banner" style="display:none;">
+      ⚠ You are offline. Data is served from local cache. Changes will sync when connection restores.
+    </div>
+
+    <!-- ─── PANEL: Dashboard ────────────────────────────────────────── -->
+    <section class="nexus-panel active" id="panel-dashboard" aria-label="Dashboard">
+
+      <div class="section-header">
+        <h1 class="section-title">Dashboard</h1>
+        <span class="section-subtitle">Your ecosystem at a glance</span>
+        <div class="flex gap-8">
+          <button class="btn btn-secondary btn-sm" id="refresh-dashboard">↻ Refresh</button>
+          <button class="btn btn-primary btn-sm" data-panel="projects">Open Projects</button>
+        </div>
+      </div>
+
+      <!-- KPI stats -->
+      <div class="stat-grid" id="dashboard-stats">
+        <div class="stat-card cyan">
+          <div class="stat-value cyan" id="stat-projects">0</div>
+          <div class="stat-label">Active Projects</div>
+          <div class="stat-delta up" id="stat-projects-delta">—</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-value yellow" id="stat-tasks">0</div>
+          <div class="stat-label">Open Tasks</div>
+          <div class="stat-delta" id="stat-tasks-delta">—</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-value green" id="stat-completed">0</div>
+          <div class="stat-label">Completed Today</div>
+          <div class="stat-delta up" id="stat-completed-delta">—</div>
+        </div>
+        <div class="stat-card shale">
+          <div class="stat-value" id="stat-integrations">0/0</div>
+          <div class="stat-label">Integrations Active</div>
+          <div class="stat-delta" id="stat-integrations-delta">—</div>
+        </div>
+      </div>
+
+      <!-- Two-column layout -->
+      <div class="flex gap-16" style="flex:1; min-height:0; overflow:hidden;">
+
+        <!-- Recent projects -->
+        <div class="card flex-col" style="flex:1.5; overflow:hidden;">
+          <div class="card-header">
+            <span class="card-title">Recent Projects</span>
+            <button class="btn btn-ghost btn-sm" data-panel="projects">View all →</button>
+          </div>
+          <div id="recent-projects" style="overflow-y:auto; flex:1;">
+            <div class="skeleton" style="height:48px;margin-bottom:8px;"></div>
+            <div class="skeleton" style="height:48px;margin-bottom:8px;"></div>
+            <div class="skeleton" style="height:48px;"></div>
+          </div>
+        </div>
+
+        <!-- Activity feed -->
+        <div class="card flex-col" style="flex:1; overflow:hidden;">
+          <div class="card-header">
+            <span class="card-title">Activity</span>
+            <div class="status-dot syncing" id="activity-live-dot" title="Live feed"></div>
+          </div>
+          <div id="activity-feed" style="overflow-y:auto; flex:1;">
+            <div class="empty-state" style="padding:24px 0;">
+              <div class="empty-state-icon">📡</div>
+              <div class="empty-state-body">Activity will appear here as you work.</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Integration status row -->
+      <div>
+        <div class="flex items-center gap-12 mb-8">
+          <span class="text-sm font-semibold text-muted" style="text-transform:uppercase;letter-spacing:.06em;font-size:var(--font-xs);">Integrations</span>
+          <button class="btn btn-ghost btn-sm" data-panel="integrations">Manage →</button>
+        </div>
+        <div class="flex gap-12" style="flex-wrap:wrap;" id="integration-status-row">
+          <div class="integration-card" id="int-airtable">
+            <div class="integration-icon">📊</div>
+            <div class="integration-info">
+              <div class="integration-name">Airtable</div>
+              <div class="integration-desc">Not configured</div>
+            </div>
+            <span class="badge badge-shale">Disconnected</span>
+          </div>
+          <div class="integration-card" id="int-ai">
+            <div class="integration-icon">🤖</div>
+            <div class="integration-info">
+              <div class="integration-name">AI (Claude)</div>
+              <div class="integration-desc">Ready to connect</div>
+            </div>
+            <span class="badge badge-shale">Disconnected</span>
+          </div>
+          <div class="integration-card" id="int-github">
+            <div class="integration-icon">⚙</div>
+            <div class="integration-info">
+              <div class="integration-name">GitHub</div>
+              <div class="integration-desc">Not configured</div>
+            </div>
+            <span class="badge badge-shale">Disconnected</span>
+          </div>
+          <div class="integration-card" id="int-portals">
+            <div class="integration-icon">🚀</div>
+            <div class="integration-info">
+              <div class="integration-name">Portals</div>
+              <div class="integration-desc">0 portals active</div>
+            </div>
+            <span class="badge badge-shale">Disconnected</span>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Projects ─────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-projects" aria-label="Projects">
+
+      <div class="section-header">
+        <h1 class="section-title">Projects</h1>
+        <span class="section-subtitle" id="projects-count-label">Loading…</span>
+        <div class="flex gap-8">
+          <button class="btn btn-secondary btn-sm" id="projects-view-kanban">Kanban</button>
+          <button class="btn btn-secondary btn-sm" id="projects-view-list">List</button>
+          <button class="btn btn-primary btn-sm" id="btn-new-project-main">＋ New Project</button>
+        </div>
+      </div>
+
+      <!-- Project filters -->
+      <div class="flex gap-8 items-center">
+        <input class="input-field" id="project-search" placeholder="Search projects…" style="max-width:280px;" />
+        <span class="badge badge-cyan" style="cursor:pointer;" data-filter="all">All</span>
+        <span class="badge badge-shale" style="cursor:pointer;" data-filter="active">Active</span>
+        <span class="badge badge-shale" style="cursor:pointer;" data-filter="completed">Done</span>
+        <span class="badge badge-shale" style="cursor:pointer;" data-filter="paused">Paused</span>
+      </div>
+
+      <!-- Project list -->
+      <div id="project-list" style="display:flex; flex-direction:column; gap:8px; overflow-y:auto; flex:1;">
+        <div class="empty-state">
+          <div class="empty-state-icon">📋</div>
+          <div class="empty-state-title">No projects yet</div>
+          <div class="empty-state-body">Create your first project to start organizing your work and connecting integrations.</div>
+          <button class="btn btn-primary" id="btn-create-first-project">＋ Create Project</button>
+        </div>
+      </div>
+
+      <!-- Task board (shown when project selected) -->
+      <div id="task-board-container" style="display:none;">
+        <div class="flex items-center gap-12 mb-12">
+          <button class="btn btn-ghost btn-sm" id="btn-back-to-projects">← Projects</button>
+          <h2 class="card-title" id="active-project-name">Project</h2>
+          <div class="flex gap-8" style="margin-left:auto;">
+            <button class="btn btn-secondary btn-sm" id="btn-sync-airtable">↔ Sync Airtable</button>
+            <button class="btn btn-primary btn-sm" id="btn-add-task">＋ Task</button>
+          </div>
+        </div>
+
+        <!-- Progress bar for project -->
+        <div style="margin-bottom:16px;">
+          <div class="flex items-center gap-12 mb-4">
+            <span class="text-xs text-muted">Progress</span>
+            <span class="text-xs font-semibold text-cyan" id="project-progress-pct">0%</span>
+          </div>
+          <div class="progress-bar">
+            <div class="progress-fill" id="project-progress-fill" style="width:0%"></div>
+          </div>
+        </div>
+
+        <div class="kanban-board" id="kanban-board">
+          <!-- Columns populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Library ──────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-library" aria-label="Library">
+
+      <div class="section-header">
+        <h1 class="section-title">Library</h1>
+        <span class="section-subtitle">Assets, volumes, and saved resources</span>
+        <button class="btn btn-primary btn-sm" id="btn-add-resource">＋ Add Resource</button>
+      </div>
+
+      <div class="flex gap-8" style="margin-bottom:4px;">
+        <button class="footer-tab active" data-library-tab="all">All</button>
+        <button class="footer-tab" data-library-tab="volumes">Volumes</button>
+        <button class="footer-tab" data-library-tab="docs">Docs</button>
+        <button class="footer-tab" data-library-tab="media">Media</button>
+        <button class="footer-tab" data-library-tab="actions">Actions</button>
+      </div>
+
+      <div class="card" id="library-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">📚</div>
+          <div class="empty-state-title">Library is empty</div>
+          <div class="empty-state-body">Add volumes, documents, and saved resources to build your library.</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Labs ─────────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-labs" aria-label="Labs">
+
+      <div class="section-header">
+        <h1 class="section-title">Labs</h1>
+        <span class="section-subtitle">Build, run, and inspect containers</span>
+        <div class="flex gap-8">
+          <button class="btn btn-secondary btn-sm" id="btn-lab-stop">■ Stop</button>
+          <button class="btn btn-green btn-sm" id="btn-lab-run">▶ Run</button>
+        </div>
+      </div>
+
+      <div class="flex gap-16" style="flex:1; min-height:0;">
+
+        <!-- Lab modules -->
+        <div style="width:220px; flex-shrink:0; display:flex; flex-direction:column; gap:8px;">
+          <div class="sidebar-section-title" style="padding:0 0 6px;">Containers</div>
+          <div class="sidebar-item active" data-lab="scraper">
+            <span class="sidebar-item-icon">🕷</span> Scraper
+            <span class="badge badge-green sidebar-item-meta">Running</span>
+          </div>
+          <div class="sidebar-item" data-lab="deckboss">
+            <span class="sidebar-item-icon">🃏</span> DeckBoss
+            <span class="badge badge-shale sidebar-item-meta">Idle</span>
+          </div>
+          <div class="sidebar-item" data-lab="datafarm">
+            <span class="sidebar-item-icon">🌾</span> DataFarm
+            <span class="badge badge-shale sidebar-item-meta">Idle</span>
+          </div>
+          <div class="sidebar-item" data-lab="zskipper">
+            <span class="sidebar-item-icon">⛵</span> ZSkipper
+            <span class="badge badge-shale sidebar-item-meta">Idle</span>
+          </div>
+          <div class="sidebar-item" data-lab="captain">
+            <span class="sidebar-item-icon">⚓</span> Captain
+            <span class="badge badge-shale sidebar-item-meta">Idle</span>
+          </div>
+        </div>
+
+        <!-- Lab main area -->
+        <div style="flex:1; display:flex; flex-direction:column; gap:12px; overflow:hidden;">
+          <div class="card flex-col" style="flex:1; overflow:hidden;">
+            <div class="card-header">
+              <span class="card-title" id="lab-active-name">Scraper</span>
+              <div class="card-actions">
+                <button class="btn btn-ghost btn-sm btn-icon" id="lab-clear-log">🗑</button>
+                <button class="btn btn-secondary btn-sm">Config</button>
+                <button class="btn btn-green btn-sm">▶ Run</button>
+              </div>
+            </div>
+
+            <div class="log-terminal" id="lab-log">
+              <div class="log-line info">[nexus:lab] Ready. Select a container and press Run.</div>
+            </div>
+          </div>
+
+          <!-- Lab outputs -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Outputs</span>
+              <button class="btn btn-ghost btn-sm">Export</button>
+            </div>
+            <div id="lab-outputs">
+              <div class="empty-state" style="padding:20px 0;">
+                <div class="empty-state-body">No outputs yet. Run a lab to generate results.</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Networks ─────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-networks" aria-label="Networks">
+
+      <div class="section-header">
+        <h1 class="section-title">Networks</h1>
+        <span class="section-subtitle">Local and remote network topology</span>
+        <button class="btn btn-primary btn-sm">＋ Add Network</button>
+      </div>
+
+      <div class="stat-grid" style="grid-template-columns: repeat(3, 1fr);">
+        <div class="stat-card cyan">
+          <div class="stat-value cyan" id="net-active">0</div>
+          <div class="stat-label">Active Connections</div>
+        </div>
+        <div class="stat-card yellow">
+          <div class="stat-value yellow" id="net-pending">0</div>
+          <div class="stat-label">Pending</div>
+        </div>
+        <div class="stat-card green">
+          <div class="stat-value green" id="net-services">0</div>
+          <div class="stat-label">Services Running</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Network Map</span>
+          <button class="btn btn-secondary btn-sm">Refresh</button>
+        </div>
+        <div id="network-map" class="empty-state">
+          <div class="empty-state-icon">🌐</div>
+          <div class="empty-state-title">No networks configured</div>
+          <div class="empty-state-body">Add a network to start monitoring connections and services.</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Media ────────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-media" aria-label="Media">
+
+      <div class="section-header">
+        <h1 class="section-title">Media</h1>
+        <span class="section-subtitle">Sources, streams, and media management</span>
+        <button class="btn btn-primary btn-sm">＋ Add Source</button>
+      </div>
+
+      <div class="flex gap-8" style="margin-bottom:4px;">
+        <button class="footer-tab active" data-media-tab="all">All</button>
+        <button class="footer-tab" data-media-tab="sources">Sources</button>
+        <button class="footer-tab" data-media-tab="streams">Streams</button>
+        <button class="footer-tab" data-media-tab="options">Options</button>
+      </div>
+
+      <div class="card" id="media-content">
+        <div class="empty-state">
+          <div class="empty-state-icon">🎬</div>
+          <div class="empty-state-title">No media sources</div>
+          <div class="empty-state-body">Add media sources to start streaming and managing content.</div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Maps ─────────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-maps" aria-label="Maps">
+
+      <div class="section-header">
+        <h1 class="section-title">Maps</h1>
+        <span class="section-subtitle">Spatial data and overlays</span>
+        <div class="flex gap-8">
+          <button class="btn btn-secondary btn-sm" id="map-overlays-btn">Overlays</button>
+          <button class="btn btn-secondary btn-sm" id="map-key-btn">Key</button>
+          <button class="btn btn-primary btn-sm">＋ Add Layer</button>
+        </div>
+      </div>
+
+      <div class="map-container" style="flex:1; min-height:400px;">
+        <div class="empty-state" style="height:100%;">
+          <div class="empty-state-icon">🗺</div>
+          <div class="empty-state-title">Map viewer</div>
+          <div class="empty-state-body">Wire a map provider (e.g. Leaflet, MapLibre) to display spatial data here.</div>
+        </div>
+        <div class="map-controls">
+          <button class="btn btn-secondary btn-sm btn-icon">+</button>
+          <button class="btn btn-secondary btn-sm btn-icon">−</button>
+          <button class="btn btn-secondary btn-sm btn-icon">⊕</button>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Integrations ──────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-integrations" aria-label="Integrations">
+
+      <div class="section-header">
+        <h1 class="section-title">Integrations</h1>
+        <span class="section-subtitle">Connect your external ecosystem</span>
+      </div>
+
+      <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px;">
+
+        <!-- Airtable -->
+        <div class="card" id="config-airtable">
+          <div class="card-header">
+            <span class="integration-icon" style="font-size:24px;">📊</span>
+            <span class="card-title">Airtable</span>
+            <span class="badge badge-shale" id="airtable-status-badge">Disconnected</span>
+          </div>
+          <p class="text-xs text-muted" style="margin-bottom:12px;">
+            Sync projects, tasks, and records with Airtable bases.
+            Bidirectional sync with local-first conflict resolution.
+          </p>
+          <div class="input-group">
+            <label class="input-label">API Key</label>
+            <input class="input-field" type="password" id="airtable-api-key" placeholder="key•••••••••" />
+          </div>
+          <div class="input-group mt-8">
+            <label class="input-label">Base ID</label>
+            <input class="input-field" id="airtable-base-id" placeholder="appXXXXXXXXXXXX" />
+          </div>
+          <div class="flex gap-8 mt-12">
+            <button class="btn btn-primary btn-sm" id="btn-connect-airtable">Connect</button>
+            <button class="btn btn-secondary btn-sm" id="btn-test-airtable">Test</button>
+            <button class="btn btn-ghost btn-sm" id="btn-sync-airtable-now" style="margin-left:auto;">↻ Sync Now</button>
+          </div>
+        </div>
+
+        <!-- AI / Claude -->
+        <div class="card" id="config-ai">
+          <div class="card-header">
+            <span class="integration-icon" style="font-size:24px;">🤖</span>
+            <span class="card-title">AI (Claude)</span>
+            <span class="badge badge-shale" id="ai-integration-status-badge">Disconnected</span>
+          </div>
+          <p class="text-xs text-muted" style="margin-bottom:12px;">
+            Connect Claude AI for project intelligence, automated summaries,
+            task generation, and code assistance.
+          </p>
+          <div class="input-group">
+            <label class="input-label">Anthropic API Key</label>
+            <input class="input-field" type="password" id="ai-api-key" placeholder="sk-ant-•••••••" />
+          </div>
+          <div class="input-group mt-8">
+            <label class="input-label">Model</label>
+            <select class="input-field" id="ai-model">
+              <option value="claude-sonnet-4-6">Claude Sonnet 4.6 (Default)</option>
+              <option value="claude-opus-4-7">Claude Opus 4.7 (Powerful)</option>
+              <option value="claude-haiku-4-5-20251001">Claude Haiku 4.5 (Fast)</option>
+            </select>
+          </div>
+          <div class="flex gap-8 mt-12">
+            <button class="btn btn-primary btn-sm" id="btn-connect-ai">Connect</button>
+            <button class="btn btn-secondary btn-sm" id="btn-test-ai">Test</button>
+            <button class="btn btn-yellow btn-sm" id="btn-ai-assist" style="margin-left:auto;">✨ Ask AI</button>
+          </div>
+        </div>
+
+        <!-- GitHub -->
+        <div class="card" id="config-github">
+          <div class="card-header">
+            <span class="integration-icon" style="font-size:24px;">⚙</span>
+            <span class="card-title">GitHub</span>
+            <span class="badge badge-shale" id="github-status-badge">Disconnected</span>
+          </div>
+          <p class="text-xs text-muted" style="margin-bottom:12px;">
+            Link repositories, sync issues to projects, and trigger
+            CI/CD workflows from the Nexus interface.
+          </p>
+          <div class="input-group">
+            <label class="input-label">Personal Access Token</label>
+            <input class="input-field" type="password" id="github-pat" placeholder="ghp_•••••••••" />
+          </div>
+          <div class="input-group mt-8">
+            <label class="input-label">Default Repository</label>
+            <input class="input-field" id="github-repo" placeholder="owner/repo" />
+          </div>
+          <div class="flex gap-8 mt-12">
+            <button class="btn btn-primary btn-sm" id="btn-connect-github">Connect</button>
+            <button class="btn btn-secondary btn-sm" id="btn-test-github">Test</button>
+          </div>
+        </div>
+
+        <!-- Portals -->
+        <div class="card" id="config-portals">
+          <div class="card-header">
+            <span class="integration-icon" style="font-size:24px;">🚀</span>
+            <span class="card-title">Portals</span>
+            <span class="badge badge-shale" id="portals-status-badge">0 Active</span>
+          </div>
+          <p class="text-xs text-muted" style="margin-bottom:12px;">
+            Connect to external portals and services.  Each portal
+            runs through the Governance layer with owner-controlled permissions.
+          </p>
+          <div id="portal-list" style="display:flex; flex-direction:column; gap:6px; margin-bottom:12px;">
+            <div class="empty-state" style="padding:12px 0;">
+              <div class="empty-state-body">No portals configured.</div>
+            </div>
+          </div>
+          <button class="btn btn-primary btn-sm" id="btn-add-portal">＋ Add Portal</button>
+        </div>
+
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Governance ────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-governance" aria-label="Governance">
+
+      <div class="section-header">
+        <h1 class="section-title">Governance</h1>
+        <span class="section-subtitle">Local owner sovereignty — your machine, your rules</span>
+        <button class="btn btn-primary btn-sm" id="btn-save-policy">Save Policy</button>
+      </div>
+
+      <div class="flex gap-16" style="flex:1; min-height:0; overflow:hidden;">
+
+        <!-- Policy editor -->
+        <div class="card flex-col" style="flex:1;">
+          <div class="card-header">
+            <span class="card-title">Active Policy</span>
+            <span class="badge badge-green" id="policy-version-badge">v1</span>
+          </div>
+          <p class="text-xs text-muted" style="margin-bottom:12px;">
+            Edit your governance policy.  Rules are evaluated top-to-bottom;
+            last matching rule wins.  <code>*</code> is a wildcard.
+          </p>
+          <textarea class="input-field" id="policy-editor"
+            style="flex:1; min-height:280px; font-family:var(--font-mono); font-size:var(--font-xs); resize:none; line-height:1.7;"
+            spellcheck="false"></textarea>
+          <div class="flex gap-8 mt-8">
+            <button class="btn btn-secondary btn-sm" id="btn-reset-policy">Reset to Default</button>
+            <button class="btn btn-secondary btn-sm" id="btn-validate-policy">Validate JSON</button>
+          </div>
+        </div>
+
+        <!-- Audit log -->
+        <div class="card flex-col" style="width:340px; flex-shrink:0; overflow:hidden;">
+          <div class="card-header">
+            <span class="card-title">Audit Log</span>
+            <span class="text-xs text-muted" id="audit-count">0 entries</span>
+          </div>
+          <div id="audit-log" class="log-terminal" style="flex:1; min-height:0;">
+            <div class="log-line info">[governance] Engine initialized.</div>
+          </div>
+          <div class="flex gap-8 mt-8">
+            <button class="btn btn-ghost btn-sm" id="btn-export-audit">Export</button>
+            <button class="btn btn-ghost btn-sm" id="btn-clear-audit" style="margin-left:auto;">Clear</button>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Integration permissions -->
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Integration Permissions</span>
+        </div>
+        <p class="text-xs text-muted" style="margin-bottom:12px;">
+          Toggle which integrations are allowed to send data outside your local machine.
+          Disabled integrations are immediately blocked at the Gateway level.
+        </p>
+        <div style="display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px;" id="integration-toggles">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ─── PANEL: Settings ──────────────────────────────────────────── -->
+    <section class="nexus-panel" id="panel-settings" aria-label="Settings">
+
+      <div class="section-header">
+        <h1 class="section-title">Settings</h1>
+        <span class="section-subtitle">Local workstation configuration</span>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">Owner Profile</span></div>
+        <div class="input-group" style="max-width:360px;">
+          <label class="input-label">Owner Name</label>
+          <input class="input-field" id="settings-owner" placeholder="Your name" />
+        </div>
+        <div class="input-group mt-8" style="max-width:360px;">
+          <label class="input-label">Local Machine Label</label>
+          <input class="input-field" id="settings-machine" placeholder="e.g. Main Workstation" />
+        </div>
+        <div class="flex gap-8 mt-12">
+          <button class="btn btn-primary btn-sm" id="btn-save-settings">Save</button>
+          <button class="btn btn-secondary btn-sm" id="btn-export-data">Export Data</button>
+          <button class="btn btn-secondary btn-sm" id="btn-import-data">Import Data</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><span class="card-title">System</span></div>
+        <div style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px;" id="system-info">
+          <div class="stat-card shale">
+            <div class="stat-value text-xs font-semibold" style="font-size:var(--font-sm);" id="sys-store-size">—</div>
+            <div class="stat-label">Local Store Size</div>
+          </div>
+          <div class="stat-card shale">
+            <div class="stat-value text-xs font-semibold" style="font-size:var(--font-sm);" id="sys-cache-size">—</div>
+            <div class="stat-label">Service Worker Cache</div>
+          </div>
+          <div class="stat-card shale">
+            <div class="stat-value text-xs font-semibold" style="font-size:var(--font-sm);" id="sys-nexus-version">v1.0.0</div>
+            <div class="stat-label">Nexus Version</div>
+          </div>
+        </div>
+        <div class="flex gap-8 mt-12">
+          <button class="btn btn-secondary btn-sm" id="btn-clear-cache">Clear Cache</button>
+          <button class="btn btn-danger btn-sm" id="btn-reset-all" style="margin-left:auto;">Reset All Data</button>
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ===== RIGHT SIDEBAR ============================================== -->
+  <aside class="nexus-sidebar right" role="complementary" aria-label="Activity and context">
+
+    <div class="sidebar-section-title">Context</div>
+
+    <!-- AI quick panel -->
+    <div style="padding: 0 8px; margin-bottom:8px;">
+      <div class="card" style="padding:10px;">
+        <div class="flex items-center gap-8 mb-8">
+          <span style="font-size:14px;">🤖</span>
+          <span class="text-sm font-semibold">AI Assistant</span>
+        </div>
+        <textarea class="input-field" id="ai-quick-input"
+          placeholder="Ask AI anything about your projects…"
+          style="min-height:64px; font-size:var(--font-xs); resize:none;"></textarea>
+        <button class="btn btn-yellow btn-sm w-full mt-8" id="btn-ai-quick-ask">✨ Ask</button>
+        <div id="ai-quick-response" class="text-xs text-muted mt-8" style="line-height:1.6; min-height:32px;"></div>
+      </div>
+    </div>
+
+    <div class="divider" style="margin: 4px 16px;"></div>
+
+    <div class="sidebar-section-title">Live Activity</div>
+    <div id="sidebar-activity" style="flex:1; overflow-y:auto; padding:0 8px;">
+      <div class="empty-state" style="padding:20px 8px;">
+        <div class="empty-state-icon" style="font-size:24px;">📡</div>
+        <div class="empty-state-body">No activity yet.</div>
+      </div>
+    </div>
+
+    <div class="divider" style="margin: 8px 16px;"></div>
+
+    <!-- Gateway stats -->
+    <div style="padding:12px 16px;">
+      <div class="sidebar-section-title" style="padding:0 0 8px;">Gateway Stats</div>
+      <div class="flex items-center justify-between text-xs">
+        <span class="text-muted">Routes registered</span>
+        <span class="text-cyan font-semibold" id="gw-routes">0</span>
+      </div>
+      <div class="flex items-center justify-between text-xs mt-4">
+        <span class="text-muted">Events today</span>
+        <span class="text-cyan font-semibold" id="gw-events">0</span>
+      </div>
+      <div class="flex items-center justify-between text-xs mt-4">
+        <span class="text-muted">Blocked calls</span>
+        <span class="text-yellow font-semibold" id="gw-blocked">0</span>
+      </div>
+    </div>
+
+  </aside>
+
+  <!-- ===== FOOTER ===================================================== -->
+  <footer class="nexus-footer" role="contentinfo">
+    <div class="footer-tabs" role="tablist">
+      <button class="footer-tab active" data-panel="dashboard" role="tab">Dashboard</button>
+      <button class="footer-tab" data-panel="projects"    role="tab">Projects</button>
+      <button class="footer-tab" data-panel="labs"        role="tab">Labs</button>
+      <button class="footer-tab" data-panel="networks"    role="tab">Networks</button>
+      <button class="footer-tab" data-panel="media"       role="tab">Media</button>
+      <button class="footer-tab" data-panel="maps"        role="tab">Maps</button>
+    </div>
+    <div class="footer-status">
+      <div class="status-dot online" id="footer-status-dot"></div>
+      <span id="footer-status-text">Nexus ready</span>
+      <span style="opacity:0.3;">|</span>
+      <span class="text-xs text-muted">Owner: <span id="footer-owner">local</span></span>
+      <span style="opacity:0.3;">|</span>
+      <span class="text-xs text-muted" id="footer-time">—</span>
+    </div>
+  </footer>
+
+</div><!-- /nexus-shell -->
+
+<!-- ===================================================================
+     MODALS (injected by JS, template here)
+     =================================================================== -->
+<template id="tmpl-modal-new-project">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">New Project</span>
+      <button class="btn btn-ghost btn-sm btn-icon modal-close">✕</button>
+    </div>
+    <div class="flex-col" style="display:flex; flex-direction:column; gap:10px;">
+      <div class="input-group">
+        <label class="input-label">Project Name</label>
+        <input class="input-field" id="new-project-name" placeholder="Enter project name…" autofocus />
+      </div>
+      <div class="input-group">
+        <label class="input-label">Description</label>
+        <textarea class="input-field" id="new-project-desc" placeholder="What is this project about?" style="min-height:72px; resize:none;"></textarea>
+      </div>
+      <div class="flex gap-8">
+        <div class="input-group" style="flex:1;">
+          <label class="input-label">Status</label>
+          <select class="input-field" id="new-project-status">
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="planning">Planning</option>
+          </select>
+        </div>
+        <div class="input-group" style="flex:1;">
+          <label class="input-label">Color</label>
+          <select class="input-field" id="new-project-color">
+            <option value="cyan">Cyan</option>
+            <option value="yellow">Yellow</option>
+            <option value="green">Silicon Green</option>
+            <option value="shale">Shale</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div class="flex gap-8 mt-16">
+      <button class="btn btn-primary" id="btn-confirm-new-project">Create Project</button>
+      <button class="btn btn-ghost modal-close">Cancel</button>
+    </div>
+  </div>
+</template>
+
+<!-- Toast container -->
+<div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+<!-- ===================================================================
+     NEXUS BOOTSTRAP
+     =================================================================== -->
+<script type="module">
+import { bus        } from './core/bus.js';
+import { store      } from './core/store.js';
+import { gateway    } from './core/gateway.js';
+import { governance } from './core/governance.js';
+
+// ─── Service worker registration ─────────────────────────────────────
+
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./core/worker.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('message', (e) => {
+    if (e.data?.type === 'nexus:sync_ready') bus.emit('system:sync_ready', {});
+  });
+}
+
+// ─── Core boot sequence ───────────────────────────────────────────────
+
+await store.ready;
+await governance.init();
+gateway.setPolicy(governance);
+
+// Register all local routes
+gateway.register('projects.list',   async () => store.getAll('projects'));
+gateway.register('projects.create', async (p) => store.set('projects', p.id ?? crypto.randomUUID(), p));
+gateway.register('projects.delete', async (p) => store.delete('projects', p.id));
+gateway.register('tasks.list',      async (p) => store.query('tasks', t => t.projectId === p.projectId));
+gateway.register('tasks.create',    async (t) => store.set('tasks', t.id ?? crypto.randomUUID(), t));
+gateway.register('tasks.update',    async (t) => store.set('tasks', t.id, t));
+gateway.register('settings.get',    async (p) => store.get('settings', p.key));
+gateway.register('settings.set',    async (p) => store.set('settings', p.key, p.value));
+
+// ─── Telemetry counters (for sidebar stats) ───────────────────────────
+
+let eventsToday = 0;
+let blockedCalls = 0;
+
+bus.on('gateway:response', () => eventsToday++);
+bus.on('gateway:blocked',  () => blockedCalls++);
+
+// ─── Connectivity detection ───────────────────────────────────────────
+
+function updateConnectivity() {
+  const online  = navigator.onLine;
+  const dot     = document.getElementById('status-connectivity');
+  const label   = document.getElementById('status-label');
+  const banner  = document.getElementById('offline-banner');
+  const footerDot = document.getElementById('footer-status-dot');
+
+  dot?.classList.toggle('online',  online);
+  dot?.classList.toggle('warning', !online);
+  if (label) label.textContent = online ? 'Online' : 'Offline';
+  if (banner) banner.style.display = online ? 'none' : 'flex';
+  if (footerDot) {
+    footerDot.className = 'status-dot ' + (online ? 'online' : 'warning');
+  }
+  bus.emit('system:connectivity', { online });
+}
+
+window.addEventListener('online',  updateConnectivity);
+window.addEventListener('offline', updateConnectivity);
+updateConnectivity();
+
+// ─── Navigation ───────────────────────────────────────────────────────
+
+function showPanel(name) {
+  document.querySelectorAll('.nexus-panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nexus-nav-btn, .footer-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.panel === name);
+    if (b.dataset.panel === name) b.setAttribute('aria-current', 'page');
+    else                          b.removeAttribute('aria-current');
+  });
+
+  const panel = document.getElementById(`panel-${name}`);
+  if (panel) panel.classList.add('active');
+
+  bus.emit('ui:panel_change', { panel: name });
+}
+
+document.querySelectorAll('[data-panel]').forEach(el => {
+  el.addEventListener('click', () => showPanel(el.dataset.panel));
+});
+
+// ─── Toast utility ────────────────────────────────────────────────────
+
+function toast(message, type = 'info', duration = 3500) {
+  const container = document.getElementById('toast-container');
+  const t         = document.createElement('div');
+  t.className     = `toast ${type}`;
+  t.innerHTML     = `
+    <span>${type === 'success' ? '✓' : type === 'error' ? '✕' : type === 'warn' ? '⚠' : 'ℹ'}</span>
+    <span>${message}</span>
+    <button class="btn btn-ghost btn-sm btn-icon" style="margin-left:auto;font-size:11px;"
+      onclick="this.closest('.toast').remove()">✕</button>`;
+  container.appendChild(t);
+  setTimeout(() => t.style.animation = 'toast-in .2s ease reverse forwards', duration - 200);
+  setTimeout(() => t.remove(), duration);
+}
+
+window.toast = toast;
+
+// ─── Projects ─────────────────────────────────────────────────────────
+
+async function renderProjects() {
+  const projects = await gateway.call('projects.list');
+  const list     = document.getElementById('project-list');
+  const badge    = document.getElementById('badge-projects');
+  const countLbl = document.getElementById('projects-count-label');
+  const statEl   = document.getElementById('stat-projects');
+
+  const active = projects.filter(p => p.status === 'active');
+  if (badge)    badge.textContent  = active.length;
+  if (statEl)   statEl.textContent = active.length;
+  if (countLbl) countLbl.textContent = `${projects.length} project${projects.length !== 1 ? 's' : ''}`;
+
+  if (!list) return;
+
+  if (!projects.length) {
+    list.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">📋</div>
+        <div class="empty-state-title">No projects yet</div>
+        <div class="empty-state-body">Create your first project to start organizing your work.</div>
+        <button class="btn btn-primary" id="btn-create-first-project">＋ Create Project</button>
+      </div>`;
+    list.querySelector('#btn-create-first-project')?.addEventListener('click', openNewProjectModal);
+    return;
+  }
+
+  list.innerHTML = '';
+  const colorMap = { cyan: '#73D8E3', yellow: '#F5D56B', green: '#85D9A0', shale: '#4E6070' };
+
+  for (const p of projects) {
+    const tasks   = await gateway.call('tasks.list', { projectId: p.id });
+    const done    = tasks.filter(t => t.status === 'done').length;
+    const pct     = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+    const color   = colorMap[p.color] ?? colorMap.cyan;
+
+    const row = document.createElement('div');
+    row.className = 'project-row';
+    row.innerHTML = `
+      <div class="project-color-dot" style="background:${color};"></div>
+      <div>
+        <div class="project-name">${p.name ?? 'Untitled'}</div>
+        <div class="project-meta">${p.description ?? ''} &middot; ${tasks.length} tasks</div>
+      </div>
+      <span class="badge badge-${p.color ?? 'shale'}">${p.status ?? 'active'}</span>
+      <div class="project-progress">
+        <div class="flex items-center justify-between mb-4">
+          <span class="text-xs text-muted">${done}/${tasks.length}</span>
+          <span class="text-xs text-cyan">${pct}%</span>
+        </div>
+        <div class="progress-bar"><div class="progress-fill ${p.color ?? ''}" style="width:${pct}%"></div></div>
+      </div>
+      <button class="btn btn-ghost btn-sm btn-icon" data-delete-project="${p.id}" title="Delete">🗑</button>`;
+
+    row.addEventListener('click', (e) => {
+      if (e.target.dataset.deleteProject) {
+        deleteProject(e.target.dataset.deleteProject);
+      } else {
+        openProject(p);
+      }
+    });
+    list.appendChild(row);
+  }
+
+  // Update sidebar project tree
+  renderProjectTree(projects, colorMap);
+
+  // Update recent projects on dashboard
+  renderRecentProjects(projects.slice(0, 3), colorMap);
+}
+
+async function deleteProject(id) {
+  if (!confirm('Delete this project and all its tasks?')) return;
+  await gateway.call('projects.delete', { id });
+  bus.emit('projects:deleted', { id });
+  toast('Project deleted', 'success');
+  renderProjects();
+}
+
+function openProject(project) {
+  document.getElementById('project-list').style.display           = 'none';
+  document.getElementById('task-board-container').style.display   = 'block';
+  document.getElementById('active-project-name').textContent      = project.name;
+  renderKanban(project);
+}
+
+async function renderKanban(project) {
+  const tasks  = await gateway.call('tasks.list', { projectId: project.id });
+  const cols   = ['todo', 'in-progress', 'review', 'done'];
+  const labels = { todo: 'To Do', 'in-progress': 'In Progress', review: 'Review', done: 'Done' };
+  const board  = document.getElementById('kanban-board');
+  board.innerHTML = '';
+
+  const done   = tasks.filter(t => t.status === 'done').length;
+  const pct    = tasks.length ? Math.round((done / tasks.length) * 100) : 0;
+  document.getElementById('project-progress-fill').style.width = `${pct}%`;
+  document.getElementById('project-progress-pct').textContent  = `${pct}%`;
+
+  for (const col of cols) {
+    const colTasks = tasks.filter(t => (t.status ?? 'todo') === col);
+    const div      = document.createElement('div');
+    div.className  = 'kanban-col';
+    div.innerHTML  = `
+      <div class="kanban-col-header">
+        ${labels[col]}
+        <span class="kanban-count">${colTasks.length}</span>
+      </div>
+      ${colTasks.map(t => `
+        <div class="task-card" data-task-id="${t.id}">
+          <div class="task-title">${t.title ?? 'Untitled Task'}</div>
+          <div class="text-xs text-muted">${t.description ?? ''}</div>
+          <div class="task-tags">
+            ${(t.tags ?? []).map(tag => `<span class="tag">${tag}</span>`).join('')}
+          </div>
+        </div>`).join('')}
+      <button class="btn btn-ghost btn-sm w-full mt-4" data-add-task-col="${col}">＋ Add task</button>`;
+    board.appendChild(div);
+  }
+}
+
+function renderProjectTree(projects, colorMap) {
+  const tree = document.getElementById('project-tree');
+  if (!projects.length) {
+    tree.innerHTML = `<div class="empty-state" style="padding:24px 16px;">
+      <div class="empty-state-icon">📋</div>
+      <div class="empty-state-body" style="font-size:var(--font-xs);">No projects yet.</div>
+    </div>`;
+    return;
+  }
+  tree.innerHTML = '';
+  for (const p of projects) {
+    const item = document.createElement('div');
+    item.className = 'sidebar-item';
+    item.innerHTML = `
+      <span style="width:8px;height:8px;border-radius:50%;background:${colorMap[p.color]??'var(--cyan)'}; flex-shrink:0;"></span>
+      <span class="truncate">${p.name}</span>
+      <span class="sidebar-item-meta">${p.status ?? ''}</span>`;
+    item.addEventListener('click', () => { showPanel('projects'); openProject(p); });
+    tree.appendChild(item);
+  }
+}
+
+function renderRecentProjects(projects, colorMap) {
+  const el = document.getElementById('recent-projects');
+  if (!el) return;
+  el.innerHTML = '';
+  if (!projects.length) {
+    el.innerHTML = '<div class="empty-state" style="padding:16px 0;"><div class="empty-state-body">No projects yet.</div></div>';
+    return;
+  }
+  for (const p of projects) {
+    const row = document.createElement('div');
+    row.className = 'project-row';
+    row.style.cursor = 'pointer';
+    row.innerHTML = `
+      <div class="project-color-dot" style="background:${colorMap[p.color]??'var(--cyan)'};"></div>
+      <div>
+        <div class="project-name">${p.name}</div>
+        <div class="project-meta">${p.status ?? 'active'}</div>
+      </div>
+      <span class="badge badge-${p.color ?? 'cyan'}">${p.status ?? 'active'}</span>`;
+    row.addEventListener('click', () => { showPanel('projects'); openProject(p); });
+    el.appendChild(row);
+  }
+}
+
+// ─── New project modal ────────────────────────────────────────────────
+
+function openNewProjectModal() {
+  const tmpl    = document.getElementById('tmpl-modal-new-project');
+  const clone   = tmpl.content.cloneNode(true);
+  const backdrop = document.createElement('div');
+  backdrop.className = 'modal-backdrop';
+  backdrop.appendChild(clone);
+
+  const close = () => backdrop.remove();
+  backdrop.querySelectorAll('.modal-close').forEach(b => b.addEventListener('click', close));
+  backdrop.addEventListener('click', e => { if (e.target === backdrop) close(); });
+
+  backdrop.querySelector('#btn-confirm-new-project').addEventListener('click', async () => {
+    const name  = backdrop.querySelector('#new-project-name').value.trim();
+    const desc  = backdrop.querySelector('#new-project-desc').value.trim();
+    const status = backdrop.querySelector('#new-project-status').value;
+    const color  = backdrop.querySelector('#new-project-color').value;
+
+    if (!name) { toast('Project name is required', 'warn'); return; }
+
+    await gateway.call('projects.create', {
+      id: `proj_${Date.now()}`, name, description: desc, status, color,
+      createdAt: Date.now(),
+    });
+    bus.emit('projects:created', { name });
+    toast(`Project "${name}" created`, 'success');
+    close();
+    renderProjects();
+  });
+
+  document.body.appendChild(backdrop);
+  backdrop.querySelector('#new-project-name')?.focus();
+}
+
+document.getElementById('btn-new-project')?.addEventListener('click', openNewProjectModal);
+document.getElementById('btn-new-project-main')?.addEventListener('click', openNewProjectModal);
+
+document.getElementById('btn-back-to-projects')?.addEventListener('click', () => {
+  document.getElementById('task-board-container').style.display = 'none';
+  document.getElementById('project-list').style.display         = 'flex';
+});
+
+// ─── Activity feed ────────────────────────────────────────────────────
+
+function addActivityItem(message, color = 'cyan') {
+  const feed    = document.getElementById('activity-feed');
+  const sidebar = document.getElementById('sidebar-activity');
+  const now     = new Date().toLocaleTimeString();
+
+  const html = `
+    <div class="activity-item">
+      <div class="activity-dot ${color}"></div>
+      <div class="activity-content">
+        <div>${message}</div>
+        <div class="activity-time">${now}</div>
+      </div>
+    </div>`;
+
+  [feed, sidebar].forEach(el => {
+    if (!el) return;
+    if (el.querySelector('.empty-state')) el.innerHTML = '';
+    el.insertAdjacentHTML('afterbegin', html);
+    if (el.children.length > 30) el.lastChild?.remove();
+  });
+}
+
+bus.on('projects:created', (p) => addActivityItem(`Project created: ${p.name}`, 'cyan'));
+bus.on('projects:deleted', (p) => addActivityItem(`Project deleted`, 'yellow'));
+bus.on('gateway:blocked',  (e) => addActivityItem(`[Governance] Blocked: ${e.route}`, 'yellow'));
+bus.on('store:set',        (e) => {
+  if (e.ns !== 'audit_log') addActivityItem(`Saved to ${e.ns}`, 'green');
+});
+
+// ─── Governance panel ─────────────────────────────────────────────────
+
+async function initGovernancePanel() {
+  const policy    = governance.getPolicy();
+  const editor    = document.getElementById('policy-editor');
+  const auditLog  = document.getElementById('audit-log');
+  const toggles   = document.getElementById('integration-toggles');
+  const badge     = document.getElementById('policy-version-badge');
+
+  if (editor)  editor.value = JSON.stringify(policy, null, 2);
+  if (badge)   badge.textContent = `v${policy.version}`;
+
+  // Integration toggles
+  const integrations = ['airtable', 'ai', 'github', 'portals'];
+  if (toggles) {
+    toggles.innerHTML = '';
+    for (const name of integrations) {
+      const allowed = governance.allow(`integrations.${name}.sync`);
+      const div     = document.createElement('div');
+      div.className = 'integration-card';
+      div.innerHTML = `
+        <div class="integration-info">
+          <div class="integration-name">${name.charAt(0).toUpperCase() + name.slice(1)}</div>
+        </div>
+        <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+          <input type="checkbox" ${allowed ? 'checked' : ''} data-toggle-integration="${name}" />
+          <span class="text-xs">${allowed ? 'Allowed' : 'Blocked'}</span>
+        </label>`;
+
+      div.querySelector('input').addEventListener('change', async (e) => {
+        if (e.target.checked) await governance.enableIntegration(name);
+        else                  await governance.disableIntegration(name);
+        e.target.nextElementSibling.textContent = e.target.checked ? 'Allowed' : 'Blocked';
+        toast(`Integration ${name} ${e.target.checked ? 'enabled' : 'disabled'}`, 'info');
+      });
+
+      toggles.appendChild(div);
+    }
+  }
+
+  // Audit log rendering
+  bus.on('governance:audit', (entry) => {
+    if (!auditLog) return;
+    const cls  = entry.allowed ? 'success' : 'warn';
+    const line = document.createElement('div');
+    line.className = `log-line ${cls}`;
+    line.textContent = `[${new Date(entry.ts).toLocaleTimeString()}] ${entry.allowed ? 'ALLOW' : 'DENY'} ${entry.route}${entry.reason ? ' — ' + entry.reason : ''}`;
+    auditLog.insertBefore(line, auditLog.firstChild);
+
+    const count = document.getElementById('audit-count');
+    if (count) count.textContent = `${governance.auditTrail().length} entries`;
+  });
+
+  document.getElementById('btn-save-policy')?.addEventListener('click', async () => {
+    try {
+      const parsed = JSON.parse(editor.value);
+      await governance.setPolicy(parsed);
+      toast('Policy saved', 'success');
+    } catch {
+      toast('Invalid JSON — check your syntax', 'error');
+    }
+  });
+
+  document.getElementById('btn-reset-policy')?.addEventListener('click', async () => {
+    await governance.setPolicy(governance.getPolicy());
+    editor.value = JSON.stringify(governance.getPolicy(), null, 2);
+    toast('Policy reset to default', 'info');
+  });
+
+  document.getElementById('btn-validate-policy')?.addEventListener('click', () => {
+    try {
+      JSON.parse(editor.value);
+      toast('JSON is valid ✓', 'success');
+    } catch (e) {
+      toast('Invalid JSON: ' + e.message, 'error');
+    }
+  });
+
+  document.getElementById('btn-export-audit')?.addEventListener('click', () => {
+    const blob = new Blob([JSON.stringify(governance.auditTrail(), null, 2)], { type: 'application/json' });
+    const a    = document.createElement('a');
+    a.href     = URL.createObjectURL(blob);
+    a.download = `nexus-audit-${Date.now()}.json`;
+    a.click();
+  });
+}
+
+// ─── Gateway stats sidebar ────────────────────────────────────────────
+
+function updateGatewayStats() {
+  document.getElementById('gw-routes').textContent  = gateway.routes().length;
+  document.getElementById('gw-events').textContent  = eventsToday;
+  document.getElementById('gw-blocked').textContent = blockedCalls;
+}
+
+setInterval(updateGatewayStats, 2000);
+
+// ─── Footer clock ─────────────────────────────────────────────────────
+
+function updateClock() {
+  const el = document.getElementById('footer-time');
+  if (el) el.textContent = new Date().toLocaleTimeString();
+}
+
+setInterval(updateClock, 1000);
+updateClock();
+
+// ─── Settings panel ───────────────────────────────────────────────────
+
+async function initSettingsPanel() {
+  const owner = await gateway.call('settings.get', { key: 'owner_name' });
+  if (owner?.value) {
+    document.getElementById('settings-owner').value  = owner.value;
+    document.getElementById('footer-owner').textContent = owner.value;
+  }
+
+  document.getElementById('btn-save-settings')?.addEventListener('click', async () => {
+    const name    = document.getElementById('settings-owner').value.trim();
+    const machine = document.getElementById('settings-machine').value.trim();
+    await gateway.call('settings.set', { key: 'owner_name',    value: { value: name } });
+    await gateway.call('settings.set', { key: 'machine_label', value: { value: machine } });
+    document.getElementById('footer-owner').textContent = name;
+    toast('Settings saved', 'success');
+  });
+}
+
+// ─── AI Quick panel ───────────────────────────────────────────────────
+
+document.getElementById('btn-ai-quick-ask')?.addEventListener('click', async () => {
+  const input    = document.getElementById('ai-quick-input');
+  const response = document.getElementById('ai-quick-response');
+  if (!input?.value.trim()) return;
+
+  response.textContent = '✨ Thinking…';
+  bus.emit('integrations:ai:request', { prompt: input.value });
+
+  // Stub — wire to integrations/ai.js when AI key is configured
+  setTimeout(() => {
+    response.textContent = 'AI integration not yet configured. Add your API key in Integrations → AI (Claude).';
+    bus.emit('integrations:ai:response', { response: 'stub' });
+  }, 800);
+});
+
+// ─── Local store count ────────────────────────────────────────────────
+
+async function updateLocalStoreMeta() {
+  const namespaces = ['projects', 'tasks', 'library', 'settings'];
+  let total = 0;
+  for (const ns of namespaces) {
+    total += await store.count(ns);
+  }
+  const el = document.getElementById('local-store-count');
+  if (el) el.textContent = `${total} records`;
+}
+
+bus.on('store:set',    updateLocalStoreMeta);
+bus.on('store:delete', updateLocalStoreMeta);
+
+// ─── Boot ─────────────────────────────────────────────────────────────
+
+async function boot() {
+  await Promise.all([
+    renderProjects(),
+    initGovernancePanel(),
+    initSettingsPanel(),
+    updateLocalStoreMeta(),
+  ]);
+
+  bus.emit('system:ready', { ts: Date.now() });
+  addActivityItem('Nexus system ready', 'green');
+  document.body.classList.add('nexus-ready');
+}
+
+boot();
+</script>
+
+</body>
+</html>
